@@ -45,6 +45,31 @@ On the iPad:
 
 If macOS asks whether Python may accept incoming connections, choose **Allow**.
 
+## Several VS Code windows
+
+The hooks live in `~/.claude/settings.json`, which the Claude Code extension in VS Code reads in every window.
+Each window is a separate session, so nothing extra is needed: start several long tasks and they all report in.
+The big light shows the window that matters most (needs you, then working, then free).
+The row of chips at the bottom shows every window, named after its project folder.
+
+![Several windows](screenshots/multiple-windows.png)
+
+## Two iPads at once
+
+Open the same address on both. Each one reads the same status, so a desk iPad and a second screen elsewhere stay in sync.
+
+- **iPad mini 1 (iOS 9):** the page was written for old Safari, so it works there.
+- **iPad Pro on current iPadOS:** turn **Low Power Mode off**. It forces Auto-Lock to 30 seconds whatever you've set.
+
+## Keep the Mac awake
+
+If the Mac sleeps, the server stops and the iPad goes grey with "Can't reach the computer".
+Run the server with `caffeinate` to keep the Mac awake while it runs (the display can still turn off):
+
+```bash
+caffeinate -i python3 server.py
+```
+
 ## Test it without Claude
 
 ```bash

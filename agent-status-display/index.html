@@ -49,6 +49,7 @@
   @media (orientation: portrait) {
     .stage { -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; }
     .lamp { width: 17vmin; height: 17vmin; }
+    .stage { bottom: 9vmin; }
     .info { margin: 6vmin 0 0; max-width: 90vw; text-align: center; }
   }
 
@@ -64,6 +65,12 @@
   @-webkit-keyframes bgpulse { 0%, 100% { background-color: #c4170f; } 50% { background-color: #8e0f09; } }
   @keyframes bgpulse { 0%, 100% { background-color: #c4170f; } 50% { background-color: #8e0f09; } }
 
+  .chips { position: absolute; left: 0; right: 0; bottom: 3vmin; text-align: center; font-size: 2.8vmin; }
+  .chip { display: inline-block; margin: 0 .8vmin; padding: .9vmin 2vmin; border-radius: 3vmin;
+    background: rgba(255,255,255,.08); color: #ddd; white-space: nowrap; }
+  .glow .chip { background: rgba(0,0,0,.25); color: #fff; }
+  .dot { display: inline-block; width: 1.8vmin; height: 1.8vmin; border-radius: 50%; margin-right: 1vmin; vertical-align: -.1vmin; }
+  .dot.working { background: #ff3b30; } .dot.attention { background: #ffcc00; } .dot.idle { background: #30d158; }
   .badge { position: absolute; right: 3vmin; bottom: 3vmin; font-size: 2.6vmin; opacity: .4; }
   .offline .badge { opacity: 1; color: #ff9f0a; }
   .offline .stage { -webkit-filter: grayscale(1); filter: grayscale(1); opacity: .5; }
@@ -83,6 +90,7 @@
     <div id="detail" class="detail">&nbsp;</div>
   </div>
 </div>
+<div id="chips" class="chips"></div>
 <div id="badge" class="badge">Connecting…</div>
 
 <script>
@@ -123,6 +131,28 @@
     if (last.waiting > 1) extra.push(last.waiting + " waiting");
     setText("project", [last.project].concat(extra).join("  ·  "));
     setText("detail", st === "idle" ? "" : last.detail);
+    renderChips();
+  }
+
+  // One chip per agent window, shown when more than one window is open.
+  function renderChips() {
+    var list = (last && last.list) || [];
+    var html = "";
+    if (list.length > 1) {
+      var now = Date.now() / 1000 + clockSkew;
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        var t = c.state === "idle" ? "" : " " + fmt(now - c.since);
+        html += '<span class="chip"><span class="dot ' + c.state + '"></span>' +
+          escapeHtml(c.project) + t + "</span>";
+      }
+    }
+    var box = el("chips");
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
   function poll() {

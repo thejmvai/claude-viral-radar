@@ -94,6 +94,8 @@ def snapshot():
         "working": sum(1 for s in active if s["state"] == "working"),
         "waiting": sum(1 for s in active if s["state"] == "attention"),
         "sessions": len(active),
+        "list": [{"project": a.get("project", "") or "agent", "state": a["state"], "since": a["since"]}
+                 for a in active[:8]],
         "now": now,
     }
 
