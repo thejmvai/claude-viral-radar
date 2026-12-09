@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "agent-status-display/index.html"
+        ],
+        "createdAt": "2026-12-09T01:34:41.704Z",
+        "reason": "Claude: the glow depicts a lit traffic-light lamp, the literal subject of the display"
+      }
+    ]
+  }
+}
