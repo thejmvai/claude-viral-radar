@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agent">
+<title>Agent Status</title>
+<style>
+  /* Written for old iPads too (iOS 9+): no CSS variables, prefixed flexbox. */
+  html, body { margin: 0; height: 100%; background: #050505; color: #f2f2f2; overflow: hidden;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-user-select: none; -webkit-tap-highlight-color: rgba(0,0,0,0); cursor: pointer; }
+
+  .stage { position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+    -webkit-transition: background-color .6s; transition: background-color .6s; }
+
+  /* ---------- Traffic light style ---------- */
+  .housing { background: #161616; border-radius: 9vmin; padding: 4vmin;
+    box-shadow: inset 0 0 0 .6vmin #262626, 0 3vmin 8vmin rgba(0,0,0,.8);
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; }
+  .lamp { width: 22vmin; height: 22vmin; border-radius: 50%; margin: 2vmin;
+    background: #1f1f1f; box-shadow: inset 0 1.5vmin 3vmin rgba(0,0,0,.7);
+    -webkit-transition: background-color .4s, box-shadow .4s; transition: background-color .4s, box-shadow .4s; }
+  .lamp.red.on    { background: #ff3b30; box-shadow: 0 0 6vmin #ff3b30, 0 0 14vmin rgba(255,59,48,.55), inset 0 -1.5vmin 3vmin rgba(0,0,0,.25); }
+  .lamp.yellow.on { background: #ffcc00; box-shadow: 0 0 6vmin #ffcc00, 0 0 14vmin rgba(255,204,0,.5), inset 0 -1.5vmin 3vmin rgba(0,0,0,.25); }
+  .lamp.green.on  { background: #30d158; box-shadow: 0 0 6vmin #30d158, 0 0 14vmin rgba(48,209,88,.5), inset 0 -1.5vmin 3vmin rgba(0,0,0,.25); }
+  .lamp.red.on.pulse { -webkit-animation: pulse 1.6s ease-in-out infinite; animation: pulse 1.6s ease-in-out infinite; }
+  .lamp.yellow.on { -webkit-animation: blink 1s steps(2, start) infinite; animation: blink 1s steps(2, start) infinite; }
+  @-webkit-keyframes pulse { 50% { opacity: .72; } }
+  @keyframes pulse { 50% { opacity: .72; } }
+  @-webkit-keyframes blink { to { opacity: .35; } }
+  @keyframes blink { to { opacity: .35; } }
+
+  .info { margin-left: 8vmin; max-width: 48vw; }
+  .label { font-size: 13vmin; font-weight: 800; letter-spacing: -.03em; line-height: .95; }
+  .timer { font-size: 8vmin; font-weight: 300; margin-top: 2vmin; font-variant-numeric: tabular-nums; opacity: .85; }
+  .project { font-size: 4.2vmin; margin-top: 4vmin; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail { font-size: 3.6vmin; margin-top: 1vmin; opacity: .45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .s-working .label { color: #ff3b30; }
+  .s-attention .label { color: #ffcc00; }
+  .s-idle .label { color: #30d158; }
+
+  @media (orientation: portrait) {
+    .stage { -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; }
+    .lamp { width: 17vmin; height: 17vmin; }
+    .info { margin: 6vmin 0 0; max-width: 90vw; text-align: center; }
+  }
+
+  /* ---------- Glow style: the whole screen is the light ---------- */
+  .glow .housing { display: none; }
+  .glow .info { margin: 0; max-width: 90vw; text-align: center; }
+  .glow .label { font-size: 20vmin; color: #fff !important; }
+  .glow.s-working   { background: #c4170f; }
+  .glow.s-attention { background: #e0a800; }
+  .glow.s-attention .label, .glow.s-attention .timer, .glow.s-attention .project, .glow.s-attention .detail { color: #1a1400 !important; }
+  .glow.s-idle      { background: #11833a; }
+  .glow.s-working.pulse { -webkit-animation: bgpulse 2.4s ease-in-out infinite; animation: bgpulse 2.4s ease-in-out infinite; }
+  @-webkit-keyframes bgpulse { 0%, 100% { background-color: #c4170f; } 50% { background-color: #8e0f09; } }
+  @keyframes bgpulse { 0%, 100% { background-color: #c4170f; } 50% { background-color: #8e0f09; } }
+
+  .badge { position: absolute; right: 3vmin; bottom: 3vmin; font-size: 2.6vmin; opacity: .4; }
+  .offline .badge { opacity: 1; color: #ff9f0a; }
+  .offline .stage { -webkit-filter: grayscale(1); filter: grayscale(1); opacity: .5; }
+</style>
+</head>
+<body>
+<div id="stage" class="stage s-idle">
+  <div class="housing">
+    <div id="red" class="lamp red"></div>
+    <div id="yellow" class="lamp yellow"></div>
+    <div id="green" class="lamp green"></div>
+  </div>
+  <div class="info">
+    <div id="label" class="label">Ready</div>
+    <div id="timer" class="timer">&nbsp;</div>
+    <div id="project" class="project">&nbsp;</div>
+    <div id="detail" class="detail">&nbsp;</div>
+  </div>
+</div>
+<div id="badge" class="badge">Connecting…</div>
+
+<script>
+(function () {
+  var POLL_MS = 1000;
+  var LABELS = { working: "Working", attention: "Needs you", idle: "Ready" };
+  var stage = document.getElementById("stage");
+  var el = function (id) { return document.getElementById(id); };
+  var last = null, clockSkew = 0, failures = 0;
+  var style = "light";
+  try { style = localStorage.getItem("agentStyle") || "light"; } catch (e) {}
+
+  function setText(id, text) {
+    var node = el(id);
+    var value = text ? String(text) : " ";
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function fmt(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    var mm = (h && m < 10 ? "0" : "") + m, ss = (s < 10 ? "0" : "") + s;
+    return h ? h + ":" + mm + ":" + ss : mm + ":" + ss;
+  }
+
+  function render() {
+    var st = last ? last.state : "idle";
+    stage.className = "stage s-" + st + (style === "glow" ? " glow" : "") + (st === "working" ? " pulse" : "");
+    el("red").className = "lamp red" + (st === "working" ? " on pulse" : "");
+    el("yellow").className = "lamp yellow" + (st === "attention" ? " on" : "");
+    el("green").className = "lamp green" + (st === "idle" ? " on" : "");
+    setText("label", LABELS[st]);
+    if (!last) return;
+    var since = last.since ? (Date.now() / 1000 + clockSkew - last.since) : null;
+    setText("timer", since !== null && st !== "idle" ? fmt(since) : (since !== null ? "free for " + fmt(since) : ""));
+    var extra = [];
+    if (last.working > 1) extra.push(last.working + " agents working");
+    if (last.waiting > 1) extra.push(last.waiting + " waiting");
+    setText("project", [last.project].concat(extra).join("  ·  "));
+    setText("detail", st === "idle" ? "" : last.detail);
+  }
+
+  function poll() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "/status?t=" + Date.now(), true);
+    xhr.timeout = 4000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status === 200) {
+        try {
+          last = JSON.parse(xhr.responseText);
+          clockSkew = last.now - Date.now() / 1000;
+          failures = 0;
+          document.body.className = "";
+          setText("badge", "");
+        } catch (e) { failures++; }
+      } else { failures++; }
+      if (failures >= 3) {
+        document.body.className = "offline";
+        setText("badge", "Can't reach the computer. Is server.py running?");
+      }
+      render();
+      setTimeout(poll, POLL_MS);
+    };
+    xhr.send();
+  }
+
+  // Tap anywhere to switch between the traffic light and the full-screen glow.
+  document.addEventListener("click", function () {
+    style = style === "glow" ? "light" : "glow";
+    try { localStorage.setItem("agentStyle", style); } catch (e) {}
+    render();
+  }, false);
+
+  setInterval(render, 1000);
+  render();
+  poll();
+})();
+</script>
+</body>
+</html>
